@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlimmeraClinic</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            direction: rtl;
+            background-color: #8e1818; /* لون خلفية وردي بينك */
+        }
+        .date-section {
+            margin-bottom: 30px;
+            background-color: white;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .date-header {
+            background-color: #f2f2f2;
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            border-radius: 5px 5px 0 0;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-bottom: 10px;
+            background-color: white; /* خلفية الجدول بيضاء للتباين */
+            table-layout: fixed; /* للحفاظ على عرض الأعمدة */
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+            vertical-align: top; /* تغيير إلى top للسماح بالتوسع */
+            overflow: hidden; /* منع التدفق الزائد */
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+            height: 50px; /* ارتفاع ثابت للرأس */
+        }
+        input, textarea {
+            width: 100%;
+            border: none;
+            text-align: center;
+            padding: 5px;
+            box-sizing: border-box;
+            resize: none; /* منع تغيير الحجم يدويًا */
+            overflow-wrap: break-word; /* كسر الكلمات الطويلة */
+            white-space: pre-wrap; /* الحفاظ على المسافات والسطور */
+            word-wrap: break-word; /* دعم قديم لكسر الكلمات */
+            line-height: 1.2; /* تحسين الارتفاع للسطور المتعددة */
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            background-color: #f9f9f9;
+        }
+        textarea {
+            font-family: inherit; /* استخدام نفس خط الصفحة */
+            min-height: 40px; /* ارتفاع أدنى */
+            height: auto; /* السماح بالتوسع */
+        }
+        input[type="date"], input[type="number"] {
+            height: auto; /* للـ input العادية */
+        }
+        .total-row {
+            background-color: #e6f3ff;
+            font-weight: bold;
+            height: 50px; /* ارتفاع ثابت للإجمالي */
+        }
+        .total-cell {
+            background-color: #e6f3ff;
+        }
+        /* تعديل عرض الأعمدة */
+        th:nth-child(1), td:nth-child(1) { width: 18%; } /* الاسم */
+        th:nth-child(2), td:nth-child(2) { width: 13%; } /* التاريخ */
+        th:nth-child(3), td:nth-child(3) { width: 23%; } /* الجلسة - أكبر */
+        th:nth-child(4), td:nth-child(4) { width: 13%; } /* الديبوزت - أصغر */
+        th:nth-child(5), td:nth-child(5) { width: 13%; } /* المبلغ الكلي - أصغر */
+        th:nth-child(6), td:nth-child(6) { width: 20%; } /* العمليات */
+        .total-row td:nth-child(1) { width: 67%; } /* الإجمالي يغطي الأعمدة الأربعة الأولى */
+        .total-row td:nth-child(6) { width: 20%; } /* عمود العمليات فارغ */
+        button {
+            padding: 5px 10px;
+            margin: 2px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .edit-btn {
+            background-color: #2196F3;
+            color: white;
+        }
+        .edit-btn:hover {
+            background-color: #0b7dda;
+        }
+        .delete-btn {
+            background-color: #f44336;
+            color: white;
+        }
+        .delete-btn:hover {
+            background-color: #da190b;
+        }
+        #addRowBtn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+        }
+        #addRowBtn:hover {
+            background-color: #45a049;
+        }
+        #addDateSectionBtn {
+            background-color: #FF9800;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+        }
+        #addDateSectionBtn:hover {
+            background-color: #F57C00;
+        }
+    </style>
+</head>
+<body>
+    <h1>GlimmeraClinic</h1>
+    <button id="addDateSectionBtn">إضافة يوم جديد</button>
+    <div id="sectionsContainer">
+        <!-- الأقسام (الجداول) ستُضاف هنا بواسطة JavaScript -->
+    </div>
+
+    <script>
+        let currentDateIndex = 0; // مؤشر التاريخ الحالي
+
+        // دالة لتوسيع الـ textarea تلقائيًا
+        function autoResizeTextarea(textarea) {
+            textarea.style.height = 'auto'; // إعادة تعيين الارتفاع
+            textarea.style.height = textarea.scrollHeight + 'px'; // تعيين الارتفاع الجديد
+        }
+
+        // حفظ البيانات في localStorage حسب التاريخ
+        function saveData() {
+            const dataByDate = {};
+            const sections = document.querySelectorAll('.date-section');
+            sections.forEach(section => {
+                const date = section.dataset.date;
+                const table = section.querySelector('table');
+                const rows = table.querySelectorAll('tbody tr');
+                const data = [];
+                rows.forEach(row => {
+                    const inputs = row.querySelectorAll('input, textarea');
+                    data.push({
+                        name: inputs[0].value,
+                        date: inputs[1].value,
+                        session: inputs[2].value,
+                        deposit: inputs[3].value,
+                        total: inputs[4].value
+                    });
+                });
+                if (data.length > 0) {
+                    dataByDate[date] = data;
+                }
+            });
+            localStorage.setItem('tableDataByDate', JSON.stringify(dataByDate));
+        }
+
+        // تحميل البيانات من localStorage
+        function loadData() {
+            const savedDataByDate = localStorage.getItem('tableDataByDate');
+            const container = document.getElementById('sectionsContainer');
+            container.innerHTML = ''; // مسح الأقسام الحالية
+            if (savedDataByDate) {
+                const dataByDate = JSON.parse(savedDataByDate);
+                Object.keys(dataByDate).forEach((date, index) => {
+                    createDateSection(date, dataByDate[date], index);
+                });
+                currentDateIndex = Object.keys(dataByDate).length; // تحديث المؤشر للتاريخ التالي
+            } else {
+                // إذا مفيش بيانات، أضف قسم يوم فارغ
+                addDateSection();
+            }
+        }
+
+        // إنشاء قسم جديد لتاريخ معين
+        function createDateSection(date, data = [], sectionIndex) {
+            const container = document.getElementById('sectionsContainer');
+            const section = document.createElement('div');
+            section.className = 'date-section';
+            section.dataset.date = date;
+            section.dataset.sectionIndex = sectionIndex;
+            section.innerHTML = `
+                <div class="date-header">${date}</div>
+                <button class="delete-btn" onclick="deleteDateSection('${date}')" style="float: right; margin: 5px;">حذف اليوم</button>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>الاسم</th>
+                            <th>التاريخ</th>
+                            <th>الجلسة</th>
+                            <th>الديبوزت</th>
+                            <th>المبلغ الكلي</th>
+                            <th>العمليات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- الصفوف ستُضاف هنا -->
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td colspan="4" class="total-cell">الإجمالي:</td>
+                            <td id="totalAmount-${date}" class="total-cell">0</td>
+                            <td class="total-cell"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+                <button id="addRowBtn-${date}" onclick="addRowToSection('${date}')">إضافة صف</button>
+            `;
+            container.appendChild(section);
+
+            // إضافة الصفوف للبيانات المحفوظة
+            const tbody = section.querySelector('tbody');
+            let rowIndex = 0;
+            data.forEach(item => {
+                const newRow = document.createElement('tr');
+                newRow.innerHTML = `
+                    <td><textarea data-col="name" data-row="${rowIndex}" data-date="${date}" oninput="autoResizeTextarea(this); updateTotalAndSave('${date}')">${item.name || ''}</textarea></td>
+                    <td><input type="date" data-col="date" data-row="${rowIndex}" data-date="${date}" value="${item.date || date}" oninput="updateTotalAndSave('${date}')"></td>
+                    <td><textarea data-col="session" data-row="${rowIndex}" data-date="${date}" oninput="autoResizeTextarea(this); updateTotalAndSave('${date}')">${item.session || ''}</textarea></td>
+                    <td><input type="number" data-col="deposit" data-row="${rowIndex}" data-date="${date}" value="${item.deposit || ''}" oninput="updateTotalAndSave('${date}')"></td>
+                    <td><input type="number" data-col="total" data-row="${rowIndex}" data-date="${date}" value="${item.total || ''}" oninput="updateTotalAndSave('${date}')"></td>
+                    <td>
+                        <button class="edit-btn" onclick="editRow(${rowIndex}, '${date}')">تعديل</button>
+                        <button class="delete-btn" onclick="deleteRow(${rowIndex}, '${date}')">حذف</button>
+                    </td>
+                `;
+                tbody.appendChild(newRow);
+                autoResizeTextarea(newRow.querySelector('[data-col="name"]'));
+                autoResizeTextarea(newRow.querySelector('[data-col="session"]'));
+                rowIndex++;
+            });
+
+            // حساب الإجمالي بعد الإضافة
+            updateTotal(date);
+        }
+
+        // إضافة قسم يوم جديد
+        function addDateSection() {
+            const today = new Date().toISOString().split('T')[0];
+            createDateSection(today, [], currentDateIndex);
+            currentDateIndex++;
+            saveData(); // حفظ بعد الإضافة
+        }
+
+        // إضافة صف جديد في قسم معين
+        function addRowToSection(date) {
+            const section = document.querySelector(`[data-date="${date}"]`);
+            const tbody = section.querySelector('tbody');
+            const rows = tbody.querySelectorAll('tr');
+            const rowIndex = rows.length;
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+                <td><textarea data-col="name" data-row="${rowIndex}" data-date="${date}" oninput="autoResizeTextarea(this); updateTotalAndSave('${date}')"></textarea></td>
+                <td><input type="date" data-col="date" data-row="${rowIndex}" data-date="${date}" value="${date}" oninput="updateTotalAndSave('${date}')"></td>
+                <td><textarea data-col="session" data-row="${rowIndex}" data-date="${date}" oninput="autoResizeTextarea(this); updateTotalAndSave('${date}')"></textarea></td>
+                <td><input type="number" data-col="deposit" data-row="${rowIndex}" data-date="${date}" oninput="updateTotalAndSave('${date}')"></td>
+                <td><input type="number" data-col="total" data-row="${rowIndex}" data-date="${date}" oninput="updateTotalAndSave('${date}')"></td>
+                <td>
+                    <button class="edit-btn" onclick="editRow(${rowIndex}, '${date}')">تعديل</button>
+                    <button class="delete-btn" onclick="deleteRow(${rowIndex}, '${date}')">حذف</button>
+                </td>
+            `;
+            tbody.appendChild(newRow);
+            const firstTextarea = newRow.querySelector('textarea[data-col="name"]');
+            firstTextarea.focus();
+            autoResizeTextarea(firstTextarea);
+            autoResizeTextarea(newRow.querySelector('[data-col="session"]'));
+            saveData(); // حفظ بعد الإضافة
+        }
+
+        // تعديل الصف (التركيز على الخلية الأولى)
+        function editRow(rowNum, date) {
+            const section = document.querySelector(`[data-date="${date}"]`);
+            const row = section.querySelectorAll('tbody tr')[rowNum];
+            if (row) {
+                const firstInput = row.querySelector('[data-col="name"]');
+                if (firstInput) {
+                    firstInput.focus();
+                    autoResizeTextarea(firstInput);
+                }
+            }
+            updateTotal(date);
+        }
+
+        // حذف الصف
+        function deleteRow(rowNum, date) {
+            const section = document.querySelector(`[data-date="${date}"]`);
+            const row = section.querySelectorAll('tbody tr')[rowNum];
+            if (row) {
+                row.remove();
+                // إعادة ترقيم الصفوف اللاحقة
+                const remainingRows = section.querySelectorAll('tbody tr');
+                remainingRows.forEach((r, index) => {
+                    const inputs = r.querySelectorAll('input, textarea');
+                    inputs.forEach(input => {
+                        input.dataset.row = index;
+                    });
+                    // تحديث أزرار العمليات
+                    const buttons = r.querySelectorAll('button');
+                    buttons[0].onclick = () => editRow(index, date);
+                    buttons[1].onclick = () => deleteRow(index, date);
+                });
+                saveData(); // حفظ بعد الحذف
+                updateTotal(date);
+            }
+        }
+
+        // حذف قسم اليوم كاملاً
+        function deleteDateSection(date) {
+            const section = document.querySelector(`[data-date="${date}"]`);
+            if (section && confirm(`هل أنت متأكد من حذف يوم ${date} كاملاً؟`)) {
+                section.remove();
+                saveData(); // حفظ بعد الحذف
+            }
+        }
+
+        // التعامل مع ضغط المفاتيح (Enter للانتقال للخلية التالية)
+        function handleKeyDown(event, currentInput) {
+            if (event.key === 'Enter' && !event.shiftKey) { // Enter بدون Shift للانتقال، Shift+Enter لسطر جديد
+                event.preventDefault();
+                const currentRow = parseInt(currentInput.dataset.row);
+                const currentDate = currentInput.dataset.date;
+                const currentCol = currentInput.dataset.col;
+                const columns = ['name', 'date', 'session', 'deposit', 'total'];
+                const currentColIndex = columns.indexOf(currentCol);
+
+                if (currentColIndex < columns.length - 1) {
+                    // الانتقال إلى العمود التالي في نفس الصف
+                    const nextInput = currentInput.parentElement.parentElement.querySelector(`[data-col="${columns[currentColIndex + 1]}"]`);
+                    if (nextInput) {
+                        nextInput.focus();
+                        if (nextInput.tagName === 'TEXTAREA') {
+                            autoResizeTextarea(nextInput);
+                        }
+                    }
+                } else {
+                    // الانتقال إلى بداية الصف التالي، أو إضافة صف جديد إذا كان آخر صف
+                    const nextRow = currentInput.parentElement.parentElement.nextElementSibling;
+                    if (nextRow && nextRow.querySelector('input, textarea')) {
+                        const nextInput = nextRow.querySelector('[data-col="name"]');
+                        if (nextInput) {
+                            nextInput.focus();
+                            if (nextInput.tagName === 'TEXTAREA') {
+                                autoResizeTextarea(nextInput);
+                            }
+                        }
+                    } else {
+                        addRowToSection(currentDate);
+                    }
+                }
+            }
+            // إذا كان Shift+Enter، يسمح بإضافة سطر جديد في textarea
+        }
+
+        // ربط handleKeyDown مع الـ inputs
+        document.addEventListener('DOMContentLoaded', function() {
+            document.addEventListener('keydown', function(event) {
+                if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
+                    handleKeyDown(event, event.target);
+                }
+            });
+        });
+
+        // حساب الإجمالي و الحفظ لقسم معين
+        function updateTotalAndSave(date) {
+            updateTotal(date);
+            saveData();
+        }
+
+        // حساب الإجمالي للعمود الخامس (المبلغ الكلي) في قسم معين
+        function updateTotal(date) {
+            let total = 0;
+            const totalInputs = document.querySelectorAll(`[data-date="${date}"][data-col="total"]`);
+            totalInputs.forEach(input => {
+                const value = parseFloat(input.value) || 0;
+                total += value;
+            });
+            const totalElement = document.getElementById(`totalAmount-${date}`);
+            if (totalElement) {
+                totalElement.textContent = total.toFixed(2);
+            }
+        }
+
+        // تحميل البيانات عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            // ربط الزر بإضافة قسم يوم جديد
+            document.getElementById('addDateSectionBtn').addEventListener('click', addDateSection);
+        });
+    </script>
+</body>
+</html>
